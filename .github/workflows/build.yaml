@@ -23,3 +23,12 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
       - run: nix flake check
       - run: nix build
+      - name: Generate SBOM
+        run: nix build .#sbom --out-link sbom.cdx.json
+      - name: Publish SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyclonedx-sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 90

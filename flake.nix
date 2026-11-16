@@ -7,12 +7,17 @@
       url = "github:nix-community/fenix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    bombon = {
+      url = "github:nikstur/bombon";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
     {
       nixpkgs,
       fenix,
+      bombon,
       ...
     }:
     let
@@ -43,15 +48,21 @@
                 cargoLock.lockFile = ./Cargo.lock;
                 nativeBuildInputs = [
                   pkgs.git
+                  pkgs.cargo-cyclonedx
                   toolchain
                 ];
 
                 doCheck = true;
                 strip = true;
               };
+          vendoredSbom = bombon.lib.${system}.passthruVendoredSbom.rust github-action-nix-proxy {
+            inherit pkgs;
+          };
         in
         {
           default = github-action-nix-proxy;
+
+          sbom = bombon.lib.${system}.buildBom vendoredSbom { };
 
           docker = pkgs.dockerTools.buildLayeredImage {
             name = "github-action-nix-proxy";
